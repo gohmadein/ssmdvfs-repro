@@ -1,0 +1,36 @@
+# Benchmarks from Rodinia [4], Parboil [5], and PolyBench [6]
+# Paper Sec. III-A: >20 benchmarks used overall
+# Paper Sec. V-A: >50% of evaluated programs excluded from training set for generalization
+# Paper Fig. 4 evaluated 9 programs: 2mm, 3DConvolution, 3mm, cutcp, gemm, LavaMD, lu, sad, sgemm
+
+benchmarks:
+  # Training benchmarks (11 benchmarks)
+  train:
+    - {name: "backprop",     suite: "Rodinia",   profile: "compute_heavy",  args: "65536"}
+    - {name: "bfs",          suite: "Rodinia",   profile: "memory_bound",   args: "graph1MW_6.txt"}
+    - {name: "gaussian",     suite: "Rodinia",   profile: "mixed_phase",    args: "-s 256"}
+    - {name: "hotspot",      suite: "Rodinia",   profile: "stencil_mixed",  args: "512 2 2"}
+    - {name: "nw",           suite: "Rodinia",   profile: "memory_bound",   args: "2048 10"}
+    - {name: "pathfinder",   suite: "Rodinia",   profile: "stencil_mixed",  args: "100000 100 20"}
+    - {name: "srad_v1",      suite: "Rodinia",   profile: "mixed_phase",    args: "100 0.5 502 458"}
+    - {name: "histo",        suite: "Parboil",   profile: "atomic_stall",   args: "-i default.bin"}
+    - {name: "stencil",      suite: "Parboil",   profile: "stencil_mixed",  args: "-i 128x128x32.bin"}
+    - {name: "atax",         suite: "PolyBench", profile: "memory_bound",   args: ""}
+    - {name: "bicg",         suite: "PolyBench", profile: "memory_bound",   args: ""}
+
+  # Evaluation / Test benchmarks (12 benchmarks; 9 shown in Fig. 4, >50% unseen during training)
+  eval:
+    # Fig. 4 exact 9 programs:
+    - {name: "2mm",           suite: "PolyBench", profile: "compute_heavy",  in_fig4: true,  seen_in_train: false, args: ""}
+    - {name: "3DConvolution", suite: "PolyBench", profile: "stencil_mixed",  in_fig4: true,  seen_in_train: false, args: ""}
+    - {name: "3mm",           suite: "PolyBench", profile: "compute_heavy",  in_fig4: true,  seen_in_train: false, args: ""}
+    - {name: "cutcp",         suite: "Parboil",   profile: "compute_heavy",  in_fig4: true,  seen_in_train: false, args: "-i watbox.sl40.pqr"}
+    - {name: "gemm",          suite: "PolyBench", profile: "compute_heavy",  in_fig4: true,  seen_in_train: true,  args: ""}
+    - {name: "LavaMD",        suite: "Rodinia",   profile: "mixed_phase",    in_fig4: true,  seen_in_train: false, args: "-boxes1d 10"}
+    - {name: "lu",            suite: "Rodinia",   profile: "memory_bound",   in_fig4: true,  seen_in_train: false, args: "-s 256"}
+    - {name: "sad",           suite: "Parboil",   profile: "mixed_phase",    in_fig4: true,  seen_in_train: true,  args: "-i reference.bin"}
+    - {name: "sgemm",         suite: "Parboil",   profile: "compute_heavy",  in_fig4: true,  seen_in_train: true,  args: "-i matrix1.txt,matrix2.txt"}
+    # Additional unseen benchmarks for >20 total coverage:
+    - {name: "mvt",           suite: "PolyBench", profile: "memory_bound",   in_fig4: false, seen_in_train: false, args: ""}
+    - {name: "syrk",          suite: "PolyBench", profile: "compute_heavy",  in_fig4: false, seen_in_train: false, args: ""}
+    - {name: "spmv",          suite: "Parboil",   profile: "memory_bound",   in_fig4: false, seen_in_train: false, args: "-i 1138_bus.mtx"}

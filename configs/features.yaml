@@ -1,0 +1,74 @@
+# Performance Counters Configuration
+# Paper Sec. III-B & Sec. IV-A (Table I):
+# 47 initial performance counters categorized into Instruction, Power (Direct), and Execution Stall metrics.
+# RFE refines the set to 5 core counters (IPC, PPC, MH, MH\L, L1CRM) + 1 Perf. Loss Preset = 6 model inputs.
+
+selected_features:
+  - IPC      # Instruction per Core (Instruction Metrics)
+  - PPC      # Power per Core (Power Metrics - Direct Feature)
+  - MH       # Memory Hazard (Execution Stall Metrics)
+  - MH_NL    # MH\L: Memory Hazard from other than Load (Execution Stall Metrics)
+  - L1CRM    # L1 Cache Read Miss (Execution Stall Metrics)
+
+# Full 47-counter schema collected from GPGPU-Sim + GPUWattch for RFE validation
+all_47_features:
+  power_metrics:
+    - PPC                       # Power per Core (W)
+    - core_dyn_power            # SM core dynamic power (W)
+    - core_leak_power           # SM core leakage power (W)
+    - l1d_power                 # L1 data cache power (W)
+    - rf_power                  # Register file power (W)
+    - sp_power                  # SP ALU power (W)
+    - sfu_power                 # SFU power (W)
+    - dram_power                # Off-chip DRAM power share (W)
+
+  instruction_metrics:
+    - IPC                       # Instructions per Core in 10us epoch
+    - inst_fp_sp                # Single-precision FP instructions
+    - inst_fp_dp                # Double-precision FP instructions
+    - inst_int                  # Integer ALU instructions
+    - inst_sfu                  # Special function unit instructions
+    - inst_load                 # Global/Local load instructions
+    - inst_store                # Global/Local store instructions
+    - inst_shared_load          # Shared memory load instructions
+    - inst_shared_store         # Shared memory store instructions
+    - inst_branch               # Control flow / branch instructions
+    - inst_tex                  # Texture instructions
+    - inst_barrier              # Barrier / sync instructions
+    - inst_atomic               # Atomic memory instructions
+    - active_warps_avg          # Average active warps per cycle
+    - warp_occupancy            # Active warp occupancy ratio
+    - issued_warps              # Total issued warp instructions
+
+  execution_stall_metrics:
+    - MH                        # Memory Hazard stall cycles (all)
+    - MH_NL                     # MH\L: Memory Hazard other than Load (store/atomic/shared/sync)
+    - MH_L                      # Memory Hazard specifically from Load
+    - L1CRM                     # L1D Cache Read Miss count
+    - L1CRH                     # L1D Cache Read Hit count
+    - L1CWM                     # L1D Cache Write Miss count
+    - L1CWH                     # L1D Cache Write Hit count
+    - L1I_miss                  # L1 Instruction Cache Miss count
+    - L1C_miss                  # L1 Constant Cache Miss count
+    - L1T_miss                  # L1 Texture Cache Miss count
+    - L2_read_miss              # L2 Cache Read Miss share
+    - L2_write_miss             # L2 Cache Write Miss share
+    - control_hazard            # Control hazard / branch divergence stall cycles
+    - data_hazard_reg           # Register RAW/WAW/WAR scoreboard stall cycles
+    - struct_hazard_sp          # Structural hazard on SP pipelines
+    - struct_hazard_sfu         # Structural hazard on SFU pipelines
+    - struct_hazard_mem         # Structural hazard on LDST unit
+    - stall_icnt_full           # Interconnect injection buffer full stalls
+    - stall_dram_bw             # DRAM bandwidth / queue full stalls
+    - stall_barrier             # Warp barrier synchronization stalls
+    - stall_fetch               # Instruction fetch / I-cache stalls
+    - stall_sched_idle          # Warp scheduler idle cycles (no ready warp)
+    - mshr_full_stalls          # L1 MSHR full stall cycles
+
+# Mapping hints for GPGPU-Sim + GPUWattch integration
+gpgpusim_counter_mapping:
+  IPC: "shader_core_stats::m_num_sim_insn[cluster_id] (delta per 10us)"
+  PPC: "gpgpu_sim_wrapper::get_cluster_power(cluster_id) (Watts in 10us window)"
+  MH: "shader_core_stats::m_stall_mem_hazard[cluster_id] (delta per 10us)"
+  MH_NL: "shader_core_stats::m_stall_mem_non_load[cluster_id] (delta per 10us)"
+  L1CRM: "l1d_cache::m_stats.read_miss[cluster_id] (delta per 10us)"

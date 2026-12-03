@@ -1,0 +1,55 @@
+# Neural Network, Training, Layer-wise Compression, Two-stage Pruning, and Calibrator Config
+# Exact FLOPs verification (1 MAC = 2 FLOPs):
+#   Initial (dm=[20]*5, cal=[20]*4):       3680 + 3280 = 6960 FLOPs
+#   Layer-compressed (dm=[12,12], cal=[12]): 576 + 336  =  912 FLOPs
+#   Two-stage pruned (x1=0.6, x2=0.9):     ~366 active non-zero FLOPs
+
+model:
+  num_counters: 5                   # 5 selected counters (Table I)
+  num_vf_classes: 6                 # 6 V/f operating points
+  calibrator_mode: "shared_trunk"   # "shared_trunk" (exact 6960/912/366 FLOPs) or "raw_input"
+
+  initial:
+    dm_hidden_dims: [20, 20, 20, 20, 20]   # 5 hidden layers x 20 nodes -> 6 FC layers total
+    cal_hidden_dims: [20, 20, 20, 20]      # 4 hidden layers x 20 nodes -> 5 FC layers total
+
+  layer_compressed:
+    dm_hidden_dims: [12, 12]               # 2 hidden layers x 12 nodes + output -> 3 FC layers
+    cal_hidden_dims: [12]                  # 1 hidden layer x 12 nodes + output -> 2 FC layers
+
+training:
+  seed: 42
+  batch_size: 64
+  epochs: 120
+  finetune_epochs: 40
+  lr: 5.0e-3
+  weight_decay: 1.0e-4
+  cal_loss_weight: 2.0              # Balance classification CE and regression SmoothL1 loss
+  val_split_ratio: 0.15
+
+pruning:
+  # Two-stage pruning parameters (Sec. IV-C)
+  x1_fine_grained: 0.60             # Zero out 60% smallest magnitude weights
+  x2_neuron_threshold: 0.90         # Discard neurons with >= 90% zero weights
+  # Sweep grids for reproducing Fig. 3
+  layer_sweep_configs:
+    - {dm: [20, 20, 20, 20, 20], cal: [20, 20, 20, 20]}
+    - {dm: [16, 16, 16, 16],     cal: [16, 16, 16]}
+    - {dm: [16, 16, 16],         cal: [16, 16]}
+    - {dm: [14, 14],             cal: [14, 14]}
+    - {dm: [12, 12],             cal: [12]}
+    - {dm: [10, 10],             cal: [10]}
+    - {dm: [8, 8],               cal: [8]}
+    - {dm: [6, 6],               cal: [6]}
+  pruning_sweep_x1: [0.2, 0.35, 0.5, 0.6, 0.7, 0.8, 0.88]
+
+calibrator:
+  # Paper Sec. II & III-C qualitative rule parameterized for tuning:
+  # If I_pred > I_true: reduce L_t proportional to relative shortfall; else gently relax toward L_0.
+  k_down: 0.12
+  k_up: 0.008
+  min_preset: 0.0
+  deadband_ratio: 0.01              # Ignore <1% noise between I_pred and I_true
+
+evaluation:
+  perf_loss_presets: [0.10, 0.20]   # Fig. 4: 10% and 20% performance loss presets

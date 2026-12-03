@@ -1,0 +1,51 @@
+# Hardware and DVFS Configuration for NVIDIA GeForce GTX Titan X (Maxwell GM200)
+# Reference: SSMDVFS (DATE 2025) Sec. III-A & Sec. V-A; Guerreiro et al. (HPCA 2018)
+
+architecture:
+  name: "Nvidia GeForce GTX Titan X"
+  codename: "GM200"
+  tech_node_nm: 28
+  num_clusters: 24
+  tdp_watts: 250.0
+  dvfs_granularity: "per_cluster"   # "per_cluster" (paper target) or "global" (MVP fallback)
+
+timing:
+  epoch_us: 10.0                    # Fine-grained DVFS decision interval (10 us)
+  data_gen_feature_us: 10.0         # Feature collection window [0, 10 us]
+  data_gen_scaling_us: 10.0         # Frequency scaling window [10, 20 us]
+  data_gen_breakpoint_us: 100.0     # Workload breakpoint horizon T0 (~100 us at default V/f)
+  sim_max_duration_us: 300.0        # ~0.0003 s short-duration execution cap (Sec. V-A)
+  controller_latency_cycles: 192    # ASIC inference latency (Sec. V-D: 192 cycles = 0.16 us @ 1165 MHz)
+  ivr_transition_us: 0.05           # Integrated voltage regulator transition overhead (sub-us)
+
+# 6 V/f operating points sorted from minimal to maximal frequency.
+# Note: Sec. V-A has a typo stating default "(1.0 V, 1165 MHz)"; Sec. III-A and Ref [8]
+# confirm the true default operating point is (1.155 V, 1165 MHz).
+vf_levels:
+  - id: 0
+    voltage_v: 1.000
+    freq_mhz: 683.0
+  - id: 1
+    voltage_v: 1.000
+    freq_mhz: 780.0
+  - id: 2
+    voltage_v: 1.000
+    freq_mhz: 878.0
+  - id: 3
+    voltage_v: 1.000
+    freq_mhz: 975.0
+  - id: 4
+    voltage_v: 1.100
+    freq_mhz: 1100.0
+  - id: 5
+    voltage_v: 1.155
+    freq_mhz: 1165.0
+
+default_vf_id: 5
+
+power_scaling:
+  # Dynamic power scales as (V / V0)^2 * (f / f0); static leakage scales as (V / V0)^leakage_exp
+  dynamic_voltage_exp: 2.0
+  dynamic_freq_exp: 1.0
+  leakage_voltage_exp: 1.5
+  controller_power_w: 0.0025        # Sec. V-D scaled 28nm inference power
